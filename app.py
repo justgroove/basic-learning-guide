@@ -5,8 +5,7 @@ ROOT=pathlib.Path(__file__).parent
 K=json.loads((ROOT/'knowledge.json').read_text())
 st.markdown('''<style>.block-container{max-width:1050px;padding-top:2rem} [data-testid="stMetric"]{border:1px solid #dbe5ef;border-radius:12px;padding:12px}</style>''',unsafe_allow_html=True)
 st.title('📘 기초학력 업무 길잡이')
-st.caption('학교 맞춤형 현장 지원 시스템 · 연구용 공개 시범판 v0.5 · 현장실사 최종 시범판')
-st.warning('가상 자료로만 체험해 주세요. 학생·강사 실명, 연락처, 진단 정보 등 개인정보 입력 금지. 2026 자료 기준이며 공식 행정 서비스가 아닙니다.')
+st.caption('학교 맞춤형 현장 지원 시스템 · 0.7')
 PAGES=['홈','연간 업무·용어','운영계획서','강사 채용 심사','예산·지도일지','공식 서식','AI 업무 상담','전문가 문의']
 if 'page' not in st.session_state: st.session_state.page='홈'
 def go(target):
@@ -16,6 +15,23 @@ if page!='홈': st.button('🏠 홈으로',on_click=go,args=('홈',),use_contain
 def secret(k):
  try:return st.secrets.get(k,os.getenv(k,''))
  except:return os.getenv(k,'')
+def notify_admin():
+ import smtplib, ssl
+ from email.message import EmailMessage
+ address=secret('GMAIL_ADDRESS').strip()
+ password=secret('GMAIL_APP_PASSWORD').replace(' ','')
+ if not address or not password:return False
+ msg=EmailMessage()
+ msg['Subject']='[기초학력 업무 길잡이] 새로운 전문가 문의'
+ msg['From']=address
+ msg['To']=address
+ msg.set_content('새로운 전문가 문의가 등록되었습니다.\n관리자 화면에서 내용을 확인해 주세요.\nhttps://basic-learning-guide-88zl2uipfsyukopvx8prl4.streamlit.app/')
+ try:
+  with smtplib.SMTP_SSL('smtp.gmail.com',465,timeout=10,context=ssl.create_default_context()) as smtp:
+   smtp.login(address,password)
+   smtp.send_message(msg)
+  return True
+ except Exception:return False
 if page=='홈':
  st.header('처음 맡는 기초학력 업무, 어디서 시작할까요?')
  for a,b in [('연간 업무·용어','진단부터 선정, 지원, 이력관리까지'),('운영계획서','학교 맞춤형 운영계획서 미리보기'),('강사 채용 심사','교육청 A형·B형 점수 집계'),('예산·지도일지','차시 및 강사비 자동 계산'),('공식 서식','교육청 원본 서식 내려받기'),('AI 업무 상담','제공된 지침 내용 기반 질의응답'),('전문가 문의','질문 등록 및 관리자 답변')]:
@@ -55,7 +71,7 @@ elif page=='공식 서식':
   if not p.is_file() or not p.name.startswith('2026-[서식') or p.suffix.lower() not in {'.hwp','.hwpx','.pdf'}: continue
   st.download_button(p.name,p.read_bytes(),p.name,key=p.name)
 elif page=='AI 업무 상담':
- st.header('교육청 자료 기반 AI 상담');q=st.text_area('업무 질문',max_chars=1000,placeholder='예: 학습지원대상학생은 누가 선정하나요?');
+ st.header('교육청 자료 기반 AI 상담');q=st.text_area('업무 질문',help='학생 이름, 연락처 등 개인정보는 입력하지 마세요.',max_chars=1000,placeholder='예: 학습지원대상학생은 누가 선정하나요?');
  if st.button('답변 요청') and q.strip():
   key=secret('GEMINI_API_KEY')
   if not key:st.error('관리자가 GEMINI_API_KEY를 설정해야 AI 상담을 사용할 수 있습니다.')
@@ -75,8 +91,12 @@ elif page=='전문가 문의':
   from supabase import create_client
   db=create_client(url,key);q=st.text_area('개인정보 없는 업무 질문');
   if st.button('문의 등록') and q.strip():
-   try:db.table('inquiries').insert({'question':q[:2000]}).execute();st.success('등록 완료')
+   try:
+    db.table('inquiries').insert({'question':q[:2000]}).execute()
    except Exception:st.error('등록 실패')
+   else:
+    st.success('등록 완료')
+    if not notify_admin():st.warning('문의는 저장되었으나 관리자 메일 알림을 보내지 못했습니다.')
   try:
    items=db.table('inquiries').select('id,question,answer').order('id',desc=True).limit(30).execute().data
    admin=st.text_input('관리자 비밀번호',type='password');

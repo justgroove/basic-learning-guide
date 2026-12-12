@@ -1,8 +1,8 @@
 import streamlit as st
 st.header('운영계획서 미리보기')
-st.caption('가상 예시 · 단가는 시연용 기본값이며 실제 사업 지침 확인 필요 · 2026 학교 운영계획 기반 · 복사하여 한글에서 편집할 수 있는 초안')
+st.caption('학교 정보를 입력하고 운영계획서를 생성하세요.')
 year=st.number_input('학년도',2026,2035,2026)
-school=st.text_input('학교명','가상초등학교')
+school=st.text_input('학교명','○○초등학교')
 kind=st.radio('문서 선택',['기초학력 보장 운영계획','학력신장 운영계획'])
 classes=st.number_input('학급 수',1,200,16); students=st.number_input('학생 수',1,10000,297)
 rows=st.data_editor([{'학년':g,'진단 참여':n,'미도달':m} for g,n,m in zip(range(2,7),[52,36,65,49,51],[5,3,10,6,8])],disabled=['학년'],key='diag_preview')
