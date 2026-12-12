@@ -1,0 +1,4 @@
+streamlit>=1.41,<2
+lxml>=5
+openai>=1.70
+supabase>=2.10
